@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js + Supabase + AG-Grid Views
 
-## Getting Started
+Next.js 16 (App Router) app where authenticated users can persist AG-Grid table
+configurations ("views") per table. Views are user-scoped via Supabase RLS.
+Grid data is fetched via server-side API with sort/filter/pagination — no
+client-side data processing.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Next.js 16 (App Router, React 19)
+- Supabase Auth + Postgres + RLS
+- AG-Grid Community 35 (Infinite Row Model)
+- Tailwind v4 + shadcn/ui
+- TypeScript, Zod, React Hook Form
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pages
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/login`, `/signup` — Supabase email + password (with email confirmation)
+- `/auth/callback` — exchanges confirmation code
+- `/dashboard` — saved views grouped by table
+- `/invoices`, `/orders` — server-rendered grid + view selector
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local setup (against a fresh Supabase project)
 
-## Learn More
+1. **Create a Supabase project** at [supabase.com](https://supabase.com/dashboard).
+2. In the project's **Authentication → URL Configuration**, set the
+   redirect URL to `http://localhost:3000/auth/callback`. For production add
+   your deployed origin.
+3. Copy credentials into `.env.local`:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   cp .env.local.example .env.local
+   # then edit with your project URL, anon key, and service-role key
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. **Apply migrations** via the SQL editor (paste each file in order) or
+   the Supabase CLI:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   pnpm supabase link --project-ref <your-ref>
+   pnpm supabase db push
+   ```
 
-## Deploy on Vercel
+   Files: `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_rls.sql`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+5. **Seed data**. By default a faker fallback inserts ~2000 rows per table.
+   To use real data instead, drop `invoices.json` and `orders.json` into
+   `supabase/data/` (arrays of row objects).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   pnpm db:seed
+   ```
+
+6. **Run the app**:
+
+   ```bash
+   pnpm dev
+   ```
+
+## Architecture notes
+
+- **Generic grid component** (`components/grid/AGGridTable.tsx`) accepts
+  column defs, default state, and a `fetchRows` callback. Used by both
+  `/invoices` and `/orders`.
+- **Server-side everything**: filters/sorts go to `/api/grid/[table]`, which
+  translates AG-Grid's filter/sort model to Supabase queries with a per-table
+  column allowlist (`lib/grid/columns.ts`, `lib/grid/supabase-query.ts`).
+- **Views are persisted as JSONB** (`{columnState, filterModel}`). RLS
+  policies (`auth.uid() = user_id`) enforce per-user scoping; the API uses
+  the user's session via `@supabase/ssr`.
+- **Dirty detection** canonicalizes the grid state (keeps only relevant
+  column fields, sorts filter model keys) and deep-equals against the saved
+  view's state. Debounced 150 ms.
+- **`getUser()` everywhere on the server**, never `getSession()` — see
+  `@supabase/ssr` guidance.
+
+## Scripts
+
+| Command            | Purpose                                  |
+| ------------------ | ---------------------------------------- |
+| `pnpm dev`         | Next.js dev server                       |
+| `pnpm build`       | Production build                         |
+| `pnpm typecheck`   | `tsc --noEmit`                            |
+| `pnpm db:seed`     | Seed invoices + orders (JSON or faker)   |
+| `pnpm db:types`    | Regenerate `lib/db/types.ts` (linked CLI) |
+
+## Known limitations
+
+- AG-Grid Community lacks a proper Set Filter; status columns currently use
+  text equality. To upgrade, swap `agTextColumnFilter` → `agSetColumnFilter`
+  in `lib/grid/column-defs.ts` after switching to Enterprise.
+- Total row count is fetched only on the first block to keep large tables
+  fast. Subsequent scrolls report `lastRow: null` until the dataset runs
+  out, at which point the Infinite Row Model stops fetching.
