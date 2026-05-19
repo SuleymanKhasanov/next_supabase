@@ -11,7 +11,13 @@ export async function listViews(tableKey: TableKey): Promise<SavedView[]> {
     .eq("table_key", tableKey)
     .order("name", { ascending: true });
   if (error) {
-    console.error("[listViews]", error);
+    console.error("[listViews]", {
+      tableKey,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+    });
     return [];
   }
   return (data ?? []).map((row) => ({

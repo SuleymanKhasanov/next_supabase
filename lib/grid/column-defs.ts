@@ -7,7 +7,8 @@ function toColDef(meta: ColumnMeta): ColDef {
     colId: meta.colId,
     field: meta.colId,
     headerName: meta.headerName,
-    width: meta.width,
+    flex: 1,
+    minWidth: meta.width ?? 120,
     hide: !meta.initiallyVisible,
   };
 
@@ -40,7 +41,7 @@ export function getDefaultColumnState(table: TableKey): ColumnState[] {
     hide: !m.initiallyVisible,
     sort: null,
     sortIndex: null,
-    width: m.width,
+    flex: 1,
     pinned: null,
   }));
 }

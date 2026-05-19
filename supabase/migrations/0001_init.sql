@@ -28,8 +28,9 @@ create table public.orders (
   subtotal            numeric(12,2) not null,
   shipping_cost       numeric(12,2) not null,
   discount            numeric(5,2)  not null,
+  -- Discount applies to subtotal only; shipping_cost is added on top.
   total               numeric(12,2) generated always as
-                        ((subtotal + shipping_cost) * (100 - discount) / 100) stored,
+                        (subtotal * (100 - discount) / 100 + shipping_cost) stored,
   status              text not null check (status in ('pending','confirmed','processing','delivered')),
   tracking_number     text,
   estimated_delivery  date,

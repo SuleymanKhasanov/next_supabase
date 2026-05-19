@@ -97,6 +97,15 @@ function genOrders(n: number): OrderRow[] {
   });
 }
 
+// Fields that the DB generates / fills itself — must be stripped before insert.
+const GENERATED_FIELDS = ["total", "created_at"] as const;
+
+function stripGenerated<T>(row: T): T {
+  const out = { ...(row as Record<string, unknown>) };
+  for (const k of GENERATED_FIELDS) delete out[k];
+  return out as T;
+}
+
 function tryLoadJson<T>(path: string): T[] | null {
   if (!existsSync(path)) return null;
   try {
@@ -106,7 +115,7 @@ function tryLoadJson<T>(path: string): T[] | null {
       console.warn(`[seed] ${path} is not a JSON array, ignoring`);
       return null;
     }
-    return parsed as T[];
+    return (parsed as T[]).map(stripGenerated);
   } catch (err) {
     console.warn(`[seed] failed to parse ${path}:`, err);
     return null;

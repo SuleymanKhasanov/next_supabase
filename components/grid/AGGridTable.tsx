@@ -193,6 +193,8 @@ export function AGGridTable<TRow>({
           filter: true,
           resizable: true,
           floatingFilter: true,
+          flex: 1,
+          minWidth: 100,
         }}
         rowModelType="infinite"
         cacheBlockSize={cacheBlockSize}

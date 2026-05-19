@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -120,31 +121,33 @@ export function ViewSelector({
           }
         />
         <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel>Saved views</DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => {
-              onReset();
-            }}
-          >
-            <span className="flex-1">Default (no saved view)</span>
-            {!activeView && <Check className="size-4" />}
-          </DropdownMenuItem>
-          {views.length === 0 && (
-            <div className="px-2 py-1.5 text-xs text-muted-foreground">No saved views yet.</div>
-          )}
-          {views.map((v) => (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Saved views</DropdownMenuLabel>
             <DropdownMenuItem
-              key={v.id}
-              onClick={() => onSelect(v.id)}
-              className="flex items-center"
+              onClick={() => {
+                onReset();
+              }}
             >
-              <span className="flex-1 truncate">
-                {v.name}
-                {v.is_default && <span className="ml-2 text-xs text-muted-foreground">(default)</span>}
-              </span>
-              {activeView?.id === v.id && <Check className="size-4" />}
+              <span className="flex-1">Default (no saved view)</span>
+              {!activeView && <Check className="size-4" />}
             </DropdownMenuItem>
-          ))}
+            {views.length === 0 && (
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">No saved views yet.</div>
+            )}
+            {views.map((v) => (
+              <DropdownMenuItem
+                key={v.id}
+                onClick={() => onSelect(v.id)}
+                className="flex items-center"
+              >
+                <span className="flex-1 truncate">
+                  {v.name}
+                  {v.is_default && <span className="ml-2 text-xs text-muted-foreground">(default)</span>}
+                </span>
+                {activeView?.id === v.id && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!dirty || !activeView || busy} onClick={handleSave}>
             Save
